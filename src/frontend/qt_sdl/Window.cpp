@@ -614,6 +614,10 @@ MainWindow::MainWindow(int id, EmuInstance* inst, QWidget* parent) :
             actPathSettings = menu->addAction("Path settings");
             connect(actPathSettings, &QAction::triggered, this, &MainWindow::onOpenPathSettings);
 
+            actStreamBottomScreen = menu->addAction("Stream bottom screen...");
+            actStreamBottomScreen->setCheckable(true);
+            connect(actStreamBottomScreen, &QAction::triggered, this, &MainWindow::onToggleStreamBottomScreen);
+
             menu->addSeparator();
 
             actLimitFramerate = menu->addAction("Limit framerate");
@@ -2116,6 +2120,39 @@ void MainWindow::onChangeLimitFramerate(bool checked)
 {
     emuInstance->doLimitFPS = checked;
     globalCfg.SetBool("LimitFPS", emuInstance->doLimitFPS);
+}
+
+void MainWindow::onToggleStreamBottomScreen(bool checked)
+{
+    if (checked)
+    {
+        if (!emuInstance->startBottomScreenStream())
+        {
+            QMessageBox::warning(this, "melonDS",
+                "Could not start the bottom screen stream.\n"
+                "The port might already be in use by another program.");
+            actStreamBottomScreen->setChecked(false);
+            return;
+        }
+
+        QString url = emuInstance->streamClientUrl();
+        if (url.isEmpty())
+        {
+            QMessageBox::warning(this, "melonDS",
+                "Stream started, but no local network address was found.\n"
+                "Make sure this PC is connected to a network.");
+        }
+        else
+        {
+            QMessageBox::information(this, "melonDS",
+                QStringLiteral("Streaming the bottom screen.\n\n"
+                                "On your phone's browser, go to:\n%1").arg(url));
+        }
+    }
+    else
+    {
+        emuInstance->stopBottomScreenStream();
+    }
 }
 
 void MainWindow::onChangeAudioSync(bool checked)

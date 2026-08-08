@@ -156,6 +156,13 @@ EmuInstance::EmuInstance(int inst) : deleting(false),
 EmuInstance::~EmuInstance()
 {
     deleting = true;
+
+    if (streamServer)
+    {
+        delete streamServer; // stops the server in its own destructor
+        streamServer = nullptr;
+    }
+
     deleteAllWindows();
 
     emuThread->emuExit();
@@ -431,6 +438,63 @@ void EmuInstance::drawScreen()
         if (windowList[i])
             windowList[i]->drawScreen();
     }
+
+    // Feed the bottom screen to the network stream, if active. This is
+    // deliberately independent of the OpenGL/software render path above:
+    // it works the same regardless of which renderer is in use, and grabs
+    // its own copy of the framebuffer rather than trying to intercept
+    // whatever the display code already did with it.
+    //
+    // NOTE(skeleton): GetFramebuffers() returns false when the hardware
+    // (OpenGL) renderer is active and framebuffers only exist as GPU
+    // textures - in that case bottombuf below is not a raw pixel pointer
+    // and streaming needs a glReadPixels() readback instead. Left as a
+    // follow-up; the software renderer path (the common case for a
+    // "just play on the couch/phone" setup) works as-is.
+    if (streamServer && streamServer->isRunning() && nds)
+    {
+        void* topbuf = nullptr;
+        void* bottombuf = nullptr;
+        if (nds->GPU.GetFramebuffers(&topbuf, &bottombuf) && bottombuf)
+            streamServer->pushBottomFrame(bottombuf);
+    }
+}
+
+
+bool EmuInstance::startBottomScreenStream(quint16 port)
+{
+    if (!streamServer)
+    {
+        streamServer = new StreamServer();
+
+        // StreamServer only ever hands us DS-space coordinates (0..255,
+        // 0..191), so this is a direct pass-through to the same entry
+        // points ScreenPanel::mouse*Event() already uses - the emulation
+        // core can't tell the touch came over the network instead of a
+        // local mouse/stylus.
+        QObject::connect(streamServer, &StreamServer::touchEvent, streamServer,
+            [this](int x, int y) { if (emuIsActive()) touchScreen(x, y); });
+        QObject::connect(streamServer, &StreamServer::releaseEvent, streamServer,
+            [this]() { if (emuIsActive()) releaseScreen(); });
+    }
+
+    return streamServer->start(port);
+}
+
+void EmuInstance::stopBottomScreenStream()
+{
+    if (streamServer)
+        streamServer->stop();
+}
+
+bool EmuInstance::isStreamingBottomScreen() const
+{
+    return streamServer && streamServer->isRunning();
+}
+
+QString EmuInstance::streamClientUrl() const
+{
+    return streamServer ? streamServer->clientUrl() : QString();
 }
 
 

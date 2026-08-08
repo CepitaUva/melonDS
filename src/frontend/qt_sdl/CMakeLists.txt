@@ -47,6 +47,9 @@ set(SOURCES_QT_SDL
     ArchiveUtil.h
     ArchiveUtil.cpp
 
+    StreamServer.h
+    StreamServer.cpp
+
     ../ScreenLayout.cpp
     ../mic_blow.h
 
@@ -65,11 +68,11 @@ set(SOURCES_QT_SDL
 option(USE_QT6 "Use Qt 6 instead of Qt 5" ON)
 
 if (USE_QT6)
-    find_package(Qt6 COMPONENTS Core Gui Widgets Network Multimedia OpenGL OpenGLWidgets Svg REQUIRED)
-    set(QT_LINK_LIBS Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Multimedia Qt6::OpenGL Qt6::OpenGLWidgets)
+    find_package(Qt6 COMPONENTS Core Gui Widgets Network WebSockets Multimedia OpenGL OpenGLWidgets Svg REQUIRED)
+    set(QT_LINK_LIBS Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::WebSockets Qt6::Multimedia Qt6::OpenGL Qt6::OpenGLWidgets)
 else()
-    find_package(Qt5 COMPONENTS Core Gui Widgets Network Multimedia Svg REQUIRED)
-    set(QT_LINK_LIBS Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::Multimedia)
+    find_package(Qt5 COMPONENTS Core Gui Widgets Network WebSockets Multimedia Svg REQUIRED)
+    set(QT_LINK_LIBS Qt5::Core Qt5::Gui Qt5::Widgets Qt5::Network Qt5::WebSockets Qt5::Multimedia)
 endif()
 
 set(CMAKE_AUTOMOC ON)
@@ -170,6 +173,10 @@ endif()
 
 if (BUILD_STATIC)
     qt_import_plugins(melonDS INCLUDE Qt::QSvgPlugin)
+    # StreamServer encodes the bottom-screen stream as JPEG (QImage::save);
+    # on static Qt builds that codec has to be pulled in explicitly or
+    # save() silently fails at runtime.
+    qt_import_plugins(melonDS INCLUDE Qt::QJpegPlugin)
     if (WIN32 AND USE_QT6)
         qt_import_plugins(melonDS INCLUDE Qt::QModernWindowsStylePlugin)
     endif()

@@ -28,6 +28,7 @@
 #include "Window.h"
 #include "Config.h"
 #include "SaveManager.h"
+#include "StreamServer.h"
 
 const int kMaxWindows = 4;
 
@@ -169,7 +170,18 @@ public:
 
     QMutex renderLock;
 
+    // Bottom-screen network streaming (see StreamServer.h). Lives on
+    // EmuInstance because that's where touchScreen()/releaseScreen() and
+    // the per-frame framebuffers already are - the server just plugs
+    // straight into both.
+    bool startBottomScreenStream(quint16 port = 8080);
+    void stopBottomScreenStream();
+    bool isStreamingBottomScreen() const;
+    QString streamClientUrl() const;
+
 private:
+    StreamServer* streamServer = nullptr;
+
     static int lastSep(const std::string& path);
     std::string getAssetPath(bool gba, const std::string& configpath, const std::string& ext, const std::string& file);
 

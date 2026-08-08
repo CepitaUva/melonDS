@@ -171,6 +171,7 @@ private slots:
     void onChangeScreenFiltering(bool checked);
     void onChangeShowOSD(bool checked);
     void onChangeLimitFramerate(bool checked);
+    void onToggleStreamBottomScreen(bool checked);
     void onChangeAudioSync(bool checked);
 
     void onTitleUpdate(QString title);
@@ -293,6 +294,7 @@ public:
     QAction* actScreenFiltering;
     QAction* actShowOSD;
     QAction* actLimitFramerate;
+    QAction* actStreamBottomScreen;
     QAction* actAudioSync;
 
     QAction* actAbout;
