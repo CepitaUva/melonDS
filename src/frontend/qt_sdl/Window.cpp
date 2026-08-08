@@ -2135,6 +2135,20 @@ void MainWindow::onToggleStreamBottomScreen(bool checked)
             return;
         }
 
+        // The whole point of this feature is "PC shows just the top
+        // screen, phone shows just the touch screen" - so switch this
+        // window over to Top Only for the duration of the stream,
+        // remembering whatever sizing was active so we can put it back
+        // when the stream stops. Goes through the same config key +
+        // signal the "Screen Sizing" menu itself uses, so every other
+        // piece of layout code stays none the wiser that this came from
+        // the streaming toggle instead of the user picking the menu item.
+        preStreamScreenSizing = windowCfg.GetInt("ScreenSizing");
+        windowCfg.SetInt("ScreenSizing", screenSizing_TopOnly);
+        actScreenSizing[preStreamScreenSizing]->setChecked(false);
+        actScreenSizing[screenSizing_TopOnly]->setChecked(true);
+        emit screenLayoutChange();
+
         QString url = emuInstance->streamClientUrl();
         if (url.isEmpty())
         {
@@ -2152,6 +2166,15 @@ void MainWindow::onToggleStreamBottomScreen(bool checked)
     else
     {
         emuInstance->stopBottomScreenStream();
+
+        if (preStreamScreenSizing >= 0)
+        {
+            actScreenSizing[screenSizing_TopOnly]->setChecked(false);
+            actScreenSizing[preStreamScreenSizing]->setChecked(true);
+            windowCfg.SetInt("ScreenSizing", preStreamScreenSizing);
+            emit screenLayoutChange();
+            preStreamScreenSizing = -1;
+        }
     }
 }
 

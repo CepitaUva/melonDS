@@ -295,6 +295,7 @@ public:
     QAction* actShowOSD;
     QAction* actLimitFramerate;
     QAction* actStreamBottomScreen;
+    int preStreamScreenSizing = -1; // sizing to restore when the stream stops
     QAction* actAudioSync;
 
     QAction* actAbout;
